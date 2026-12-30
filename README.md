@@ -5,7 +5,13 @@ files it came from. If the answer is not in the files, Filo says so.
 
 The AI models are free and run on your own computer, so the files are not sent to an AI company.
 
-![Filo's page: files on the left, answers with their source on the right](docs/filo.png)
+## Demo
+
+[![Demo: Filo reads the files, answers questions with sources, and notices a changed file](docs/filo-demo.gif)](docs/filo-demo.mp4)
+
+Click the picture to open the [video](docs/filo-demo.mp4), which you can pause. The answers are real.
+It was recorded on a slow test computer with a local copy of the sample files, and the waiting time is
+shortened. On a MacBook with 16 GB of memory, an answer took about 5 seconds.
 
 ## Run it
 
