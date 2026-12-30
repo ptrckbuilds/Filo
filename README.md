@@ -52,6 +52,21 @@ curl -H "Content-Type: application/json" \
      -d '{"query": "What is our refund policy?"}' http://127.0.0.1:8000/ask
 ```
 
+### Or run it with Docker
+
+Install [Docker Desktop](https://www.docker.com/products/docker-desktop/), open Ollama, pull the two
+models, and fill in `.env` and the key as above. Then:
+
+```bash
+docker compose up --build
+```
+
+Open http://127.0.0.1:8000. The library stays when the container is stopped. The AI models keep
+running in Ollama outside Docker, because Docker on a Mac cannot use the graphics chip.
+
+On Linux, Ollama must also accept connections from Docker: start it with `OLLAMA_HOST=0.0.0.0`, and
+make sure that a firewall keeps other computers away from port 11434.
+
 ## Architecture
 
 ```mermaid

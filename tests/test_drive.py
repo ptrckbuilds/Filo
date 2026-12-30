@@ -211,5 +211,5 @@ def test_folder_link_is_accepted():
 
 
 def test_missing_key_file_is_explained():
-    with pytest.raises(ConnectorError, match="key file was not found"):
+    with pytest.raises(ConnectorError, match="key file is missing"):
         GoogleDrive("no/such/file.json", ROOT)

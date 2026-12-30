@@ -38,8 +38,8 @@ class GoogleDrive:
             try:
                 credentials = service_account.Credentials.from_service_account_file(
                     key_file, scopes=READ_ONLY)
-            except FileNotFoundError:
-                raise ConnectorError(f"The Google key file was not found: {key_file}")
+            except OSError:
+                raise ConnectorError(f"The Google key file is missing or cannot be read: {key_file}")
             except ValueError:
                 raise ConnectorError(f"This is not a service account key file: {key_file}")
             session = AuthorizedSession(credentials)

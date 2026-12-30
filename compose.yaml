@@ -1,0 +1,24 @@
+# Runs Filo in Docker. The AI models stay in the Ollama app on your computer, because
+# Docker on a Mac cannot use the graphics chip and answers would be very slow.
+services:
+  filo:
+    build: .
+    ports:
+      - "127.0.0.1:8000:8000"  # only this computer can open it
+    env_file: .env
+    environment:
+      GOOGLE_KEY_FILE: /run/secrets/google_key
+      OLLAMA_URL: http://host.docker.internal:11434
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    secrets:
+      - google_key
+    volumes:
+      - library:/filo/data
+
+secrets:
+  google_key:
+    file: secrets/google-key.json
+
+volumes:
+  library:
