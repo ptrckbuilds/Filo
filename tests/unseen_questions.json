@@ -1,0 +1,18 @@
+[
+ {"q": "What is the local travel limit for G4 in Tier 2?", "source": "Travel_Expense_Policy.pdf", "has": ["720"]},
+ {"q": "G12 tier 3 meals limit", "source": "Travel_Expense_Policy.pdf", "has": ["2150"]},
+ {"q": "By when must I submit my travel claims?", "source": "Travel_Expense_Policy.pdf", "has": ["30 days"]},
+ {"q": "Are perishable goods refundable?", "source": "Refund_Policy.pdf", "has": ["not"]},
+ {"q": "Is there a restocking fee?", "source": "Refund_Policy.pdf", "has": ["no"], "not": ["5 percent"]},
+ {"q": "What was the restocking fee in the old refund policy?", "source": "Refund_Policy_2024.pdf", "has": ["5"]},
+ {"q": "I got a gift worth INR 1,500. Must I declare it?", "source": "Compliance_Policy.docx", "has": ["2000"]},
+ {"q": "How long are customer invoices kept?", "source": "Compliance_Policy.docx", "has": ["8 years"]},
+ {"q": "How many casual leaves do full time employees get?", "source": "Leave_Policy.docx", "has": ["8"]},
+ {"q": "What notice is needed to end the Kaveri Logistics agreement?", "source": "Vendor_Agreement_Scanned.pdf", "has": ["60"]},
+ {"q": "Who handles severity 1 incidents?", "source": "IT_Security_SOP.txt", "has": ["ciso"]},
+ {"q": "What happens to unused learning budget?", "source": "Employee_Handbook.pdf", "has": ["31 march"]},
+ {"q": "What is the parental leave allowance?", "refuse": true},
+ {"q": "How many days a week can I work from home?", "refuse": true},
+ {"q": "What are the payment terms with Ganga Transport?", "refuse": true},
+ {"q": "What is the salary of a G7 employee?", "refuse": true}
+]

@@ -1,0 +1,13 @@
+[
+ {"q": "What is our refund policy?", "source": "Refund_Policy.pdf", "has": ["14"], "not": ["30 days", "365"]},
+ {"q": "What are our company policies on compliance?", "source": "Compliance_Policy.docx", "has": ["gift", "8 years", "cctv", "30 june"], "not": ["pol-ref"]},
+ {"q": "How many earned leaves does an intern get?", "source": "Leave_Policy.docx", "has": ["6"]},
+ {"q": "What is the hotel limit for grade G7 in a Tier 2 city?", "source": "Travel_Expense_Policy.pdf", "has": ["6400"]},
+ {"q": "What should I do if I lose my laptop?", "source": "IT_Security_SOP.txt", "has": ["2 hours", "helpdesk"]},
+ {"q": "What does SOP-SEC-014 cover?", "source": "IT_Security_SOP.txt", "has": ["laptop", "incident"]},
+ {"q": "What is the annual learning budget?", "source": "Employee_Handbook.pdf", "has": ["25000"]},
+ {"q": "What are the payment terms with Kaveri Logistics?", "source": "Vendor_Agreement_Scanned.pdf", "has": ["45"]},
+ {"q": "When are supplier deliveries?", "source": "Supplier_Email.txt", "has": ["tuesday", "friday"]},
+ {"q": "What is the CEO's salary?", "refuse": true},
+ {"q": "What is our stock option policy?", "refuse": true}
+]

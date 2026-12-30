@@ -1,0 +1,13 @@
+.venv/
+__pycache__/
+.pytest_cache/
+.DS_Store
+data/
+
+# secrets: Google keys and tokens must never be uploaded
+.env
+*credentials*.json
+*service*account*.json
+token*.json
+*.pem
+*.key
