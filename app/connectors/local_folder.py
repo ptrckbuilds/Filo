@@ -4,7 +4,7 @@ import hashlib
 from datetime import datetime, timezone
 from pathlib import Path
 
-from .base import RemoteFile
+from .base import RemoteFile, type_from_name
 
 
 class LocalFolder:
@@ -24,8 +24,10 @@ class LocalFolder:
                     doc_id=hashlib.sha256(str(relative).encode()).hexdigest()[:16],
                     name=path.name,
                     folder="" if str(relative.parent) == "." else relative.parent.as_posix(),
+                    file_type=type_from_name(path.name),
                     source="local",
                     modified=datetime.fromtimestamp(path.stat().st_mtime, timezone.utc).isoformat(),
+                    fingerprint=hashlib.sha256(path.read_bytes()).hexdigest(),
                 )
             )
         return files

@@ -36,8 +36,8 @@ def make_library(tmp_path, monkeypatch):
             (root / name).parent.mkdir(parents=True, exist_ok=True)
             (root / name).write_bytes(data)
         store = Store(str(tmp_path / "library.db"))
-        documents = pipeline.build(LocalFolder(str(root)), store)
-        return store, {d["file_name"]: d for d in documents}
+        pipeline.sync(LocalFolder(str(root)), store)
+        return store, {d["file_name"]: d for d in store.documents()}
 
     return make
 
@@ -49,15 +49,15 @@ def reply(text, found=True):
 # ---------- reading ----------
 
 def test_old_text_encoding_is_read():
-    assert parsers.parse("a.txt", "Café £2".encode("latin-1"))[0]["text"] == "Café £2"
+    assert parsers.parse("txt", "Café £2".encode("latin-1"))[0]["text"] == "Café £2"
 
 
-@pytest.mark.parametrize("name, data", [
-    ("a.txt", b""), ("a.txt", b"  \n "), ("a.png", b"x"), ("a.pdf", b"%PDF-1.4 broken"), ("a.docx", b"x"),
+@pytest.mark.parametrize("file_type, data", [
+    ("txt", b""), ("txt", b"  \n "), ("png", b"x"), ("pdf", b"%PDF-1.4 broken"), ("docx", b"x"),
 ])
-def test_unreadable_files_give_a_reason(name, data):
+def test_unreadable_files_give_a_reason(file_type, data):
     with pytest.raises(parsers.CannotRead):
-        parsers.parse(name, data)
+        parsers.parse(file_type, data)
 
 
 def test_word_table_keeps_its_place_and_column_names():
@@ -69,7 +69,7 @@ def test_word_table_keeps_its_place_and_column_names():
     document.add_paragraph("After")
     data = io.BytesIO()
     document.save(data)
-    blocks = parsers.parse("a.docx", data.getvalue())
+    blocks = parsers.parse("docx", data.getvalue())
     assert [b["kind"] for b in blocks] == ["text", "table", "text"]
     assert "Type: Intern; Days: 6" in chunker.chunk(blocks)[0]["text"]
 

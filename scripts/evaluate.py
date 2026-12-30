@@ -3,6 +3,7 @@
 import json
 import sys
 import time
+from pathlib import Path
 
 from app.answering.answer import NOT_FOUND, answer_question
 from app.search.store import Store
@@ -18,7 +19,8 @@ def mark(case: dict, result: dict) -> list[str]:
     text = result["answer"].lower().replace(",", "")
     problems = [f"missing '{word}'" for word in case["has"] if word not in text]
     problems += [f"contains '{word}'" for word in case.get("not", []) if word in text]
-    if case["source"] not in result["sources"]:
+    # A Word file saved as a Google Doc loses its ending, so names are compared without it.
+    if Path(case["source"]).stem not in {Path(name).stem for name in result["sources"]}:
         problems.append(f"source {case['source']} not shown")
     return problems
 

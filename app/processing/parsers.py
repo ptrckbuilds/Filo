@@ -19,18 +19,17 @@ class CannotRead(Exception):
     """The file has no usable text. The message is shown to the user as the reason."""
 
 
-def parse(name: str, data: bytes) -> list[dict]:
+def parse(file_type: str, data: bytes) -> list[dict]:
     if not data:
         raise CannotRead("The file is empty.")
-    ending = name.rsplit(".", 1)[-1].lower() if "." in name else ""
-    if ending == "pdf":
+    if file_type == "pdf":
         blocks = _parse_pdf(data)
-    elif ending == "docx":
+    elif file_type == "docx":
         blocks = _parse_docx(data)
-    elif ending in ("txt", "md"):
+    elif file_type in ("txt", "md"):
         blocks = _parse_text(data)
     else:
-        raise CannotRead(f"This file type is not supported (.{ending or 'unknown'}).")
+        raise CannotRead(f"This file type is not supported ({file_type or 'unknown'}).")
     if not any(b.get("text", "").strip() or b.get("rows") for b in blocks):
         raise CannotRead("No readable text was found.")
     return blocks

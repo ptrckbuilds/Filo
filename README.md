@@ -5,8 +5,8 @@ files it came from. If the answer is not in the files, Filo says so.
 
 The AI models are free and run on your own computer, so the files are not sent to an AI company.
 
-> **Work in progress.** Reading files, search and `POST /ask` work, using a normal folder.
-> The Google Drive connection and `POST /sync-drive` come next.
+> **Work in progress.** The Google Drive connection is written and tested against a pretend Drive,
+> but not yet with a real one. A web page, caching, filters and background sync come next.
 
 ## Run it
 
@@ -20,9 +20,25 @@ python3 -m venv .venv
 source .venv/bin/activate          # Windows: .venv\Scripts\activate
 pip install -r requirements.txt
 
-python -m scripts.build_library path/to/your/folder
+cp .env.example .env               # then fill it in, see below
 uvicorn app.api.main:app
 ```
+
+### Connect Google Drive
+
+1. In [Google Cloud](https://console.cloud.google.com), create a project and switch on the Google Drive API.
+2. Create a service account, then a JSON key for it. Save the key as `secrets/google-key.json`.
+3. In Google Drive, share your folder with the service account's email address as **Viewer**.
+4. Put the folder's link in `.env`.
+
+The key and `.env` are in `.gitignore`, so they are never uploaded. Filo can only read, and it sees
+only what is shared with the service account.
+
+```bash
+curl -X POST http://127.0.0.1:8000/sync-drive
+```
+
+To try Filo without Google Drive: `python -m scripts.build_library path/to/your/folder`
 
 Open http://127.0.0.1:8000/docs to try it in the browser, or use the command line:
 
@@ -42,7 +58,7 @@ flowchart LR
 
 | Folder | Job |
 | --- | --- |
-| `app/connectors/` | Lists and downloads files. A normal folder now, Google Drive next |
+| `app/connectors/` | Lists and downloads files from Google Drive, or from a normal folder |
 | `app/processing/` | Reads PDF, Word, text and scanned files, cleans the text, cuts it into chunks |
 | `app/embedding/` | Turns text into vectors, in batches |
 | `app/search/` | Stores everything in SQLite, searches with FAISS and with exact words |
@@ -60,6 +76,32 @@ flowchart LR
 | Search by meaning (FAISS) and by exact words (BM25) | Meaning finds "lost laptop". Exact words find codes such as SOP-SEC-014 |
 | The chat model fills in a form: evidence, found, answer | It must look at the files before it answers, and the program gets a clear yes or no |
 | An answer with a number that is in no chunk is refused | An invented number is worse than no answer |
+
+## Incremental sync
+
+`POST /sync-drive` compares the folder with the library, and does only the work that is needed.
+
+| Change in Google Drive | What Filo does |
+| --- | --- |
+| Nothing | Downloads nothing |
+| File edited | Reads it again and replaces its old chunks |
+| File renamed or moved | Updates the name. The chunks and vectors stay |
+| File deleted or in the trash | Removes it from the library |
+| Google cannot be reached | Changes nothing, and explains the problem |
+
+A file is recognised by its Google id, which stays the same when it is renamed. An edit is noticed by
+its checksum, or by the time of the last change for Google Docs, which have no checksum.
+
+## API
+
+| Endpoint | Send | Get back |
+| --- | --- | --- |
+| `POST /sync-drive` | nothing | how many files were added, updated, renamed, unchanged and removed, and the status of each |
+| `POST /ask` | `{"query": "..."}` | `answer`, `sources` (file names) and `passages` (the text used) |
+| `GET /documents` | nothing | every file and its status |
+
+Errors: 422 for an empty or too long question, 409 if a sync is already running, 502 for a Google
+Drive problem, 503 if the AI model is not available.
 
 ## Special files
 

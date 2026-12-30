@@ -17,7 +17,7 @@ from ..config import settings
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS documents (
     doc_id TEXT PRIMARY KEY, file_name TEXT, folder TEXT, source TEXT, modified TEXT,
-    status TEXT, note TEXT, archived INTEGER, text_hash TEXT
+    status TEXT, note TEXT, archived INTEGER, text_hash TEXT, fingerprint TEXT
 );
 CREATE TABLE IF NOT EXISTS chunks (
     id INTEGER PRIMARY KEY, doc_id TEXT, title TEXT, section TEXT, pages TEXT,
@@ -53,14 +53,14 @@ class Store:
     # ---------- writing ----------
 
     def save_document(self, file, status: str, note: str = "", archived: bool = False,
-                      text_hash: str = "", chunks: list[dict] = (), vectors=()) -> None:
+                      text_hash: str = "", fingerprint: str = "", chunks: list[dict] = (), vectors=()) -> None:
         """Replace everything known about one file, in one step."""
         with self._connect() as db:
             self._delete(db, file.doc_id)
             db.execute(
-                "INSERT INTO documents VALUES (?,?,?,?,?,?,?,?,?)",
+                "INSERT INTO documents VALUES (?,?,?,?,?,?,?,?,?,?)",
                 (file.doc_id, file.name, file.folder, file.source, file.modified,
-                 status, note, int(archived), text_hash),
+                 status, note, int(archived), text_hash, fingerprint),
             )
             for chunk, vector in zip(chunks, vectors, strict=True):
                 row = db.execute(
@@ -72,6 +72,19 @@ class Store:
                 db.execute("INSERT INTO chunk_words (rowid, words) VALUES (?,?)",
                            (row.lastrowid, embed_text(file.name, chunk)))
         self._index = None
+
+    def rename_document(self, file) -> None:
+        """The content is the same, so the chunks and vectors stay. Only the labels change."""
+        with self._connect() as db:
+            db.execute("UPDATE documents SET file_name = ?, folder = ?, modified = ? "
+                       "WHERE doc_id = ?", (file.name, file.folder, file.modified, file.doc_id))
+            for row in db.execute("SELECT * FROM chunks WHERE doc_id = ?", (file.doc_id,)).fetchall():
+                db.execute("UPDATE chunk_words SET words = ? WHERE rowid = ?",
+                           (embed_text(file.name, dict(row)), row["id"]))
+
+    def set_note(self, doc_id: str, note: str) -> None:
+        with self._connect() as db:
+            db.execute("UPDATE documents SET note = ? WHERE doc_id = ?", (note, doc_id))
 
     def delete_document(self, doc_id: str) -> None:
         with self._connect() as db:

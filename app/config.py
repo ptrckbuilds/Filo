@@ -3,10 +3,18 @@
 import os
 from dataclasses import dataclass, fields
 
+from dotenv import load_dotenv
+
+load_dotenv()  # reads the .env file, if there is one
+
 
 @dataclass(frozen=True)
 class Settings:
     APP_NAME: str = "Filo"
+
+    # Google Drive
+    DRIVE_FOLDER: str = ""  # the folder's link
+    GOOGLE_KEY_FILE: str = "secrets/google-key.json"
 
     # models
     OLLAMA_URL: str = "http://localhost:11434"
