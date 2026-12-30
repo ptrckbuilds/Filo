@@ -43,7 +43,7 @@ def make_library(tmp_path, monkeypatch):
 
 
 def reply(text, found=True):
-    return lambda instructions, prompt: {"evidence": "", "found": found, "answer": text}
+    return lambda instructions, prompt: {"evidence": [], "found": found, "answer": text}
 
 
 # ---------- reading ----------

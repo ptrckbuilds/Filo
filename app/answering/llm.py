@@ -16,7 +16,7 @@ class LLMError(RuntimeError):
 FORM = {
     "type": "object",
     "properties": {
-        "evidence": {"type": "string"},
+        "evidence": {"type": "array", "items": {"type": "string"}},
         "found": {"type": "boolean"},
         "answer": {"type": "string"},
     },
@@ -31,7 +31,7 @@ def generate(instructions: str, prompt: str) -> dict:
         "prompt": prompt,
         "stream": False,
         "format": FORM,
-        "options": {"temperature": 0, "seed": 1, "num_ctx": 4096, "num_predict": 500},
+        "options": {"temperature": 0, "seed": 1, "num_ctx": 4096, "num_predict": 700},
     }
     try:
         reply = httpx.post(f"{settings.OLLAMA_URL}/api/generate", json=request, timeout=180)
@@ -47,4 +47,4 @@ def generate(instructions: str, prompt: str) -> dict:
     try:
         return json.loads(reply.json()["response"])
     except json.JSONDecodeError:  # cut off before the form was complete
-        return {"evidence": "", "found": False, "answer": ""}
+        return {"evidence": [], "found": False, "answer": ""}

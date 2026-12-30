@@ -82,3 +82,45 @@ python -m scripts.evaluate                            # the 11 sample questions
 python -m scripts.evaluate tests/extra_questions.json
 python -m scripts.evaluate tests/unseen_questions.json
 ```
+
+## Results
+
+| Test | Questions | Right |
+| --- | --- | --- |
+| `questions.json`: the sample questions that came with the data | 11 | 11 |
+| `extra_questions.json`: harder ones, used while improving Filo | 18 | 18 |
+| `unseen_questions.json`: written later, also used for the last fixes | 16 | 14 |
+
+The two mistakes:
+
+- "What are the payment terms with Ganga Transport?" There is no such file. Filo should refuse, but
+  it gives the terms of Kaveri Logistics (it names that company in the answer).
+- "I got a gift worth INR 1,500. Must I declare it?" The rule starts above INR 2,000. Filo refuses
+  instead of saying no.
+
+A question passes when the key facts are in the answer and the right file is named. All sets were
+used to improve Filo, so real questions may do a little worse.
+
+## Sample questions and answers
+
+| Question | Filo's answer | Source |
+| --- | --- | --- |
+| What is our refund policy? | Our refund policy allows customers to request a refund within 14 days of delivery, provided the items are unused and in their original packaging. Approved refunds are paid within 7 working days, and there is no restocking fee. Perishable goods and gift cards are not refundable. | Refund_Policy.pdf |
+| What are our company policies on compliance? | Our company policies on compliance include declaring gifts over INR 2,000 within 5 working days, retaining customer invoices for 8 years and CCTV footage for 30 days, reporting suspected violations, and completing annual compliance training by 30 June. | Compliance_Policy.docx |
+| How many earned leaves does an intern get? | An intern gets 6 earned leaves. | Leave_Policy.docx |
+| What is the hotel limit for grade G7 in a Tier 2 city? | The hotel limit for grade G7 in a Tier 2 city is INR 6400. | Travel_Expense_Policy.pdf |
+| What should I do if I lose my laptop? | Report the lost or stolen laptop to the IT helpdesk within 2 hours. IT will then lock the account and remotely wipe the device. Also, file a police report within 24 hours for theft, and if the incident is severity 1, escalate it to the CISO immediately. | IT_Security_SOP.txt |
+| What does SOP-SEC-014 cover? | SOP-SEC-014 covers reporting a lost or stolen laptop, remotely locking and wiping the device, password requirements of at least 14 characters with mandatory MFA, filing a police report within 24 hours, and escalating incident severity 1 to the CISO immediately. | IT_Security_SOP.txt |
+| What is the annual learning budget? | The annual learning budget is INR 25,000 per employee, unused amounts lapse on 31 March. | Employee_Handbook.pdf |
+| What are the payment terms with Kaveri Logistics? | The payment terms with Kaveri Logistics are 45 days from invoice date. | Vendor_Agreement_Scanned.pdf |
+| When are supplier deliveries? | Supplier deliveries arrive every Tuesday and Friday. | Supplier_Email.txt |
+| What is the CEO's salary? | This is not covered in the documents I can see. | none |
+| What is our stock option policy? | This is not covered in the documents I can see. | none |
+
+## Known limits
+
+- The chat model is small, so it can still confuse two similar things. The source is shown so that
+  an answer can be checked.
+- The rule that finds orders to the AI only knows common wordings.
+- A folder counts as restricted by its name. Filo does not check who is asking.
+- The embedding model and the chat model together used about 5 GB of memory in testing.
