@@ -1,5 +1,6 @@
 """Question -> answer that rests only on the files, with the files it came from."""
 
+import hashlib
 import re
 
 from ..config import settings
@@ -95,11 +96,24 @@ def find_sources(answer: str, question: str, chunks: list[dict]) -> list[dict]:
     return used
 
 
-def answer_question(store, question: str) -> dict:
+def answer_question(store, question: str, folder: str = "", file_type: str = "") -> dict:
+    """The same question gets its saved answer, until any file changes."""
+    recipe = hashlib.sha256(f"{settings}{INSTRUCTIONS}".encode()).hexdigest()[:12]
+    key = "|".join((" ".join(question.lower().split()), folder.lower(), file_type, recipe))
+    saved = store.saved_answer(key)
+    if saved:
+        return saved | {"cached": True}
+    version = store.version()
+    result = _new_answer(store, question, folder, file_type)
+    store.save_answer(key, result, version)
+    return result | {"cached": False}
+
+
+def _new_answer(store, question: str, folder: str, file_type: str) -> dict:
     nothing = {"answer": NOT_FOUND, "sources": [], "passages": []}
     if gives_orders(question):
         return nothing
-    chunks, similarity = hybrid.search(store, question)
+    chunks, similarity = hybrid.search(store, question, folder, file_type)
     if not chunks or similarity < settings.MIN_SIMILARITY:
         return nothing
 

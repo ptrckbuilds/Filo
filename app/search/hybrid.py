@@ -28,10 +28,13 @@ def wants_old_version(question: str) -> bool:
     return bool(OLD_VERSION.search(question))
 
 
-def search(store, question: str, k: int = None) -> tuple[list[dict], float]:
-    """Return the best chunks and the highest similarity among usable chunks."""
-    meaning = store.by_meaning(encoder.encode_question(question), POOL)
-    words = store.by_words(key_terms(question), POOL)
+def search(store, question: str, folder: str = "", file_type: str = "") -> tuple[list[dict], float]:
+    """Return the best chunks and the highest similarity among them."""
+    in_archive = any(part in settings.ARCHIVE_FOLDERS.lower().split(",")
+                     for part in folder.lower().split("/"))
+    allowed = store.allowed_chunks(folder, file_type, wants_old_version(question) or in_archive)
+    meaning = store.by_meaning(encoder.encode_question(question), POOL, allowed)
+    words = store.by_words(key_terms(question), POOL, allowed)
     if not meaning:
         return [], 0.0
 
@@ -40,16 +43,11 @@ def search(store, question: str, k: int = None) -> tuple[list[dict], float]:
         for position, chunk_id in enumerate(ranked):
             points[chunk_id] = points.get(chunk_id, 0) + 1 / (RANK_CONSTANT + position + 1)
 
-    found = store.chunks(list(points))
-    if not wants_old_version(question):
-        found = {i: c for i, c in found.items() if not c["archived"]}
     similarity = dict(meaning)
-    best = sorted(found, key=lambda i: -points[i])[: k or settings.TOP_K]
-    if best:
-        # Weak matches make a small model mix up two policies, so they are left out.
-        # The best exact-word match always stays, because meaning can miss a code.
-        lowest = (similarity.get(best[0]) or 0.0) - settings.MAX_GAP
-        best = [i for i in best
-                if i == best[0] or i in words[:1] or similarity.get(i, 0.0) >= lowest]
-    top = max((similarity.get(i, 0.0) for i in found), default=0.0)
-    return [{**found[i], "similarity": similarity.get(i)} for i in best], top
+    best = sorted(points, key=lambda i: -points[i])[: settings.TOP_K]
+    # Weak matches make a small model mix up two policies, so they are left out.
+    # The best exact-word match always stays, because meaning can miss a code.
+    lowest = similarity.get(best[0], 0.0) - settings.MAX_GAP
+    best = [i for i in best if i == best[0] or i in words[:1] or similarity.get(i, 0.0) >= lowest]
+    found = store.chunks(best)
+    return [found[i] for i in best if i in found], meaning[0][1]

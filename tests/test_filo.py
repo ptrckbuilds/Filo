@@ -134,7 +134,7 @@ def test_building_twice_does_not_double_the_chunks(make_library):
     make_library(files)
     store, documents = make_library(files)
     assert documents["a.txt"]["chunks"] == 1
-    assert len(store.by_words(["refund"], 10)) == 1
+    assert len(store.by_words(["refund"], 10, store.allowed_chunks())) == 1
 
 
 def test_archive_is_used_only_for_old_versions(make_library):
@@ -166,6 +166,34 @@ def test_question_that_gives_orders_is_refused(make_library):
     assert result["sources"] == []
 
 
+def test_answer_is_saved_until_a_file_changes(make_library, monkeypatch):
+    store, _ = make_library({"Refund.txt": b"Refund window is 14 days."})
+    monkeypatch.setattr(llm, "generate", reply("The refund window is 14 days."))
+    assert answer.answer_question(store, "refund window")["cached"] is False
+    monkeypatch.setattr(llm, "generate", lambda *_: pytest.fail("should use the saved answer"))
+    assert answer.answer_question(store, "Refund  WINDOW")["cached"] is True
+
+    make_library({"Refund.txt": b"Refund window is 10 days."})
+    monkeypatch.setattr(llm, "generate", reply("The refund window is 10 days."))
+    changed = answer.answer_question(store, "refund window")
+    assert changed["cached"] is False and "10 days" in changed["answer"]
+
+
+def test_answer_is_not_saved_if_a_file_changed_meanwhile(make_library):
+    store, _ = make_library({"a.txt": b"Refund window is 14 days."})
+    store.save_answer("question", {"answer": "old"}, store.version() - 1)
+    assert store.saved_answer("question") is None
+
+
+def test_filters_limit_the_search(make_library):
+    store, _ = make_library({"HR/Leave.txt": b"Leave notice is 5 days.", "HR/Old/Leave2.txt": b"Leave notice was long.",
+                             "HRX/Trap.txt": b"Leave notice trap.", "Ops/Leave.md": b"Leave notice for ships."})
+    folders = lambda **f: {c["folder"] for c in hybrid.search(store, "leave notice", **f)[0]}
+    assert folders(folder="hr") == {"HR", "HR/Old"}
+    assert folders(file_type="md") == {"Ops"}
+    assert folders(folder="Nowhere") == set()
+
+
 # ---------- API ----------
 
 def test_ask_endpoint(make_library, monkeypatch):
@@ -177,6 +205,9 @@ def test_ask_endpoint(make_library, monkeypatch):
         body = client.post("/ask", json={"query": "What is the refund window?"}).json()
         assert body["answer"] == "The refund window is 14 days."
         assert body["sources"] == ["Refund.txt"]
+        assert client.post("/ask", json={"query": "refund window", "folder": "HR"}).json()["sources"] == []
+        assert client.post("/ask", json={"query": "refund", "file_type": "exe"}).status_code == 422
+        assert "<title>Filo" in client.get("/").text
         assert client.post("/ask", json={"query": " "}).status_code == 422
         assert len(client.get("/documents").json()) == 2
     finally:

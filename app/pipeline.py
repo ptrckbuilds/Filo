@@ -31,8 +31,11 @@ def _text_hash(chunks: list[dict]) -> str:
     return hashlib.sha256(text.lower().encode()).hexdigest()
 
 
-def sync(connector, store: Store) -> dict:
-    """Make the library match the files. Returns how many files were added, updated and so on."""
+def sync(connector, store: Store, progress=lambda done, total, name: None) -> dict:
+    """Make the library match the files. Returns how many files were added, updated and so on.
+
+    progress is called before each file, so that a page can show how far the work is.
+    """
     files = connector.list_files()  # if this fails, nothing in the library is touched
     # Current files first, so that of two identical files the archived one is the copy.
     files.sort(key=lambda f: (_in_folder(f, settings.ARCHIVE_FOLDERS), f.folder, f.name))
@@ -44,7 +47,8 @@ def sync(connector, store: Store) -> dict:
         counts["removed"] += 1
 
     owner_of_text = {}  # text hash -> name of the file that holds its chunks
-    for file in files:
+    for number, file in enumerate(files):
+        progress(number, len(files), file.name)
         old = known.get(file.doc_id)
         same = old and old["fingerprint"] == _fingerprint(file) and old["status"] != "failed"
         text_hash = old["text_hash"] if old else ""

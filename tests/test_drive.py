@@ -1,11 +1,16 @@
 """The Google Drive connection and incremental sync, tested with a pretend Google Drive."""
 
 import io
+from threading import Event
+from time import sleep
 
 import docx
 import pytest
+from fastapi.testclient import TestClient
 
 from app import pipeline
+from app.api.main import app, drive, library, sync_job
+from app.api.sync_job import SyncJob
 from app.connectors import google_drive
 from app.connectors.base import ConnectorError
 from app.connectors.google_drive import FOLDER, GOOGLE_DOC, WORD, GoogleDrive
@@ -126,7 +131,7 @@ def test_renamed_file_keeps_its_chunks(sync, fake):
     assert counts["renamed"] == 1 and fake.downloads == []
     assert hybrid.search(sync.store, "lost laptop")[0][0]["file_name"] == "SOP-SEC-014.txt"
     assert documents["copy"]["note"] == "Same text as SOP-SEC-014.txt."
-    assert sync.store.by_words(["sop-sec-014"], 5)
+    assert sync.store.by_words(["sop-sec-014"], 5, sync.store.allowed_chunks())
 
 
 def test_deleted_file_is_forgotten(sync, fake):
@@ -134,7 +139,7 @@ def test_deleted_file_is_forgotten(sync, fake):
     del fake.items["leave"]
     counts, documents = sync()
     assert counts["removed"] == 1 and "leave" not in documents
-    assert sync.store.by_words(["interns"], 5) == []
+    assert sync.store.by_words(["interns"], 5, sync.store.allowed_chunks()) == []
 
 
 def test_copy_takes_over_when_the_original_is_deleted(sync, fake):
@@ -163,6 +168,41 @@ def test_failed_listing_changes_nothing(sync, fake):
 def test_short_problem_is_tried_again(sync, fake):
     fake.problems = [Reply(503), Reply(429)]
     assert sync()[0]["added"] == 4
+
+
+def test_sync_api_runs_in_the_background(fake, tmp_path):
+    store, job = Store(str(tmp_path / "library.db")), SyncJob()
+    app.dependency_overrides = {library: lambda: store, sync_job: lambda: job,
+                                drive: lambda: GoogleDrive("", ROOT, session=fake)}
+    client = TestClient(app)
+    try:
+        assert client.get("/sync-status").json() == {"state": "never"}
+        reading, go_on = Event(), Event()
+        original = fake.get
+
+        def slow(*args, **kwargs):
+            reading.set()
+            go_on.wait(5)
+            return original(*args, **kwargs)
+
+        fake.get = slow
+        started = client.post("/sync-drive")
+        assert started.status_code == 202 and started.json()["state"] == "running"
+        assert reading.wait(5)
+        assert client.post("/sync-drive").status_code == 409
+        go_on.set()
+        for _ in range(100):
+            if client.get("/sync-status").json()["state"] != "running":
+                break
+            sleep(0.05)
+        assert client.get("/sync-status").json()["added"] == 4
+
+        assert client.post("/sync-drive?wait=true").json()["unchanged"] == 4
+        fake.problems = [Reply(404)]
+        failed = client.post("/sync-drive?wait=true").json()
+        assert failed["state"] == "failed" and "Share the folder" in failed["detail"]
+    finally:
+        app.dependency_overrides = {}
 
 
 def test_folder_link_is_accepted():

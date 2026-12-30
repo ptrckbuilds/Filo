@@ -5,8 +5,7 @@ files it came from. If the answer is not in the files, Filo says so.
 
 The AI models are free and run on your own computer, so the files are not sent to an AI company.
 
-> **Work in progress.** The Google Drive connection is written and tested against a pretend Drive,
-> but not yet with a real one. A web page, caching, filters and background sync come next.
+![Filo's page: files on the left, answers with their source on the right](docs/filo.png)
 
 ## Run it
 
@@ -34,15 +33,15 @@ uvicorn app.api.main:app
 The key and `.env` are in `.gitignore`, so they are never uploaded. Filo can only read, and it sees
 only what is shared with the service account.
 
-```bash
-curl -X POST http://127.0.0.1:8000/sync-drive
-```
+Now open http://127.0.0.1:8000, press **Sync Google Drive** and ask a question. Pick a folder on the
+left to search only inside it.
 
 To try Filo without Google Drive: `python -m scripts.build_library path/to/your/folder`
 
-Open http://127.0.0.1:8000/docs to try it in the browser, or use the command line:
+The same from the command line (http://127.0.0.1:8000/docs lists every option):
 
 ```bash
+curl -X POST "http://127.0.0.1:8000/sync-drive?wait=true"
 curl -H "Content-Type: application/json" \
      -d '{"query": "What is our refund policy?"}' http://127.0.0.1:8000/ask
 ```
@@ -63,8 +62,9 @@ flowchart LR
 | `app/embedding/` | Turns text into vectors, in batches |
 | `app/search/` | Stores everything in SQLite, searches with FAISS and with exact words |
 | `app/answering/` | Asks the chat model, checks the reply, finds the sources |
-| `app/api/` | The web server |
+| `app/api/` | The web server, and the sync that runs in the background |
 | `app/pipeline.py` | Runs the steps from file to library |
+| `static/` | The web page |
 
 ## Choices and reasons
 
@@ -92,16 +92,28 @@ flowchart LR
 A file is recognised by its Google id, which stays the same when it is renamed. An edit is noticed by
 its checksum, or by the time of the last change for Google Docs, which have no checksum.
 
+## Speed
+
+- **Background sync.** `POST /sync-drive` answers at once and the work goes on in the background, so
+  questions can be asked during a sync.
+- **Saved answers.** A question that was asked before gets its saved answer at once. When any file is
+  added, edited, renamed or removed, all saved answers are dropped, so an old answer is never shown
+  for a changed file.
+- **Filters first.** `folder` and `file_type` limit the files before the search, not after it, so a
+  good match in the chosen folder cannot be pushed out by other folders.
+
 ## API
 
 | Endpoint | Send | Get back |
 | --- | --- | --- |
-| `POST /sync-drive` | nothing | how many files were added, updated, renamed, unchanged and removed, and the status of each |
-| `POST /ask` | `{"query": "..."}` | `answer`, `sources` (file names) and `passages` (the text used) |
+| `POST /sync-drive` | nothing, or `?wait=true` to wait until it is finished | the same as `/sync-status` |
+| `GET /sync-status` | nothing | `state` (never, running, finished, failed). While running, how many files are done. At the end, how many were added, updated, renamed, unchanged and removed |
+| `POST /ask` | `{"query": "..."}`, and if you like `"folder": "HR"` or `"file_type": "pdf"` | `answer`, `sources` (file names), `passages` (the text used) and `cached` |
 | `GET /documents` | nothing | every file and its status |
 
-Errors: 422 for an empty or too long question, 409 if a sync is already running, 502 for a Google
-Drive problem, 503 if the AI model is not available.
+Errors: 422 for an empty or too long question, 409 if a sync is already running, 503 if
+the AI model is not available. 502 if the key file or the folder link is missing or
+wrong. Other Google Drive problems are reported by `/sync-status`.
 
 ## Special files
 
