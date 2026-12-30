@@ -143,14 +143,14 @@ python -m scripts.evaluate tests/unseen_questions.json
 | --- | --- | --- |
 | `questions.json`: the sample questions that came with the data | 11 | 11 |
 | `extra_questions.json`: harder ones, used while improving Filo | 18 | 18 |
-| `unseen_questions.json`: written later, also used for the last fixes | 16 | 14 |
+| `unseen_questions.json`: written later, also used for the last fixes | 16 | 15 |
 
-The two mistakes:
+Known mistakes:
 
 - "What are the payment terms with Ganga Transport?" There is no such file. Filo should refuse, but
   it gives the terms of Kaveri Logistics (it names that company in the answer).
-- "I got a gift worth INR 1,500. Must I declare it?" The rule starts above INR 2,000. Filo refuses
-  instead of saying no.
+- "I got a gift worth INR 1,500. Must I declare it?" The rule starts above INR 2,000. Filo said
+  no in the last run, but refused to answer in an earlier one.
 
 A question passes when the key facts are in the answer and the right file is named. All sets were
 used to improve Filo, so real questions may do a little worse.

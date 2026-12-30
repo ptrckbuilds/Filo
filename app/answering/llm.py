@@ -34,14 +34,17 @@ def generate(instructions: str, prompt: str) -> dict:
         "options": {"temperature": 0, "seed": 1, "num_ctx": 4096, "num_predict": 700},
     }
     try:
-        reply = httpx.post(f"{settings.OLLAMA_URL}/api/generate", json=request, timeout=180)
+        for _ in range(2):  # Ollama sometimes stops halfway, and a second try then works
+            reply = httpx.post(f"{settings.OLLAMA_URL}/api/generate", json=request, timeout=180)
+            if reply.status_code < 500:
+                break
         reply.raise_for_status()
     except httpx.TimeoutException as error:
         raise LLMError("The chat model is taking too long. Try again in a minute.") from error
     except httpx.HTTPStatusError as error:
         if error.response.status_code == 404:
             raise LLMError(f"Download the chat model first: ollama pull {settings.LLM_MODEL}") from error
-        raise LLMError("The chat model reported a problem.") from error
+        raise LLMError("The chat model stopped halfway. Please ask again.") from error
     except httpx.HTTPError as error:
         raise LLMError("The chat model is not running. Open Ollama, then try again.") from error
     try:

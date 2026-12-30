@@ -4,6 +4,7 @@ import io
 
 import docx
 import numpy as np
+import httpx
 import pytest
 from fastapi.testclient import TestClient
 
@@ -192,6 +193,18 @@ def test_filters_limit_the_search(make_library):
     assert folders(folder="hr") == {"HR", "HR/Old"}
     assert folders(file_type="md") == {"Ops"}
     assert folders(folder="Nowhere") == set()
+
+
+def test_chat_model_gets_a_second_try(monkeypatch):
+    request = httpx.Request("POST", "http://test")
+    good = httpx.Response(200, json={"response": '{"evidence": [], "found": true, "answer": "Yes"}'}, request=request)
+    replies = [httpx.Response(500, request=request), good]
+    monkeypatch.setattr(llm.httpx, "post", lambda *_, **__: replies.pop(0))
+    assert llm.generate("", "")["answer"] == "Yes"
+
+    replies = [httpx.Response(500, request=request)] * 2
+    with pytest.raises(llm.LLMError, match="ask again"):
+        llm.generate("", "")
 
 
 # ---------- API ----------
